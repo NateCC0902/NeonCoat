@@ -1,5 +1,5 @@
 import { atom, read, update } from 'claude-code'
-import type { EngineInterface, Register, RenderElement, Timer } from 'claude-code'
+import type { EngineInterface, ImageSource, Register, RenderElement, Timer } from 'claude-code'
 
 import type { Diagram, Failure, Frames } from '../types'
 
@@ -134,6 +134,18 @@ function isGone($: EngineInterface, file: string) {
     () => false,
     (error: unknown) => /ENOENT/.test(String(error)),
   )
+}
+
+/**
+ * A picture as bytes: the terminal reads a `{ file }` itself, so it draws one
+ * neither across ssh nor inside tmux. Over 2 MiB (refused as bytes) or not
+ * read, the file, which a local terminal still draws.
+ */
+async function pngOf($: EngineInterface, file: string): Promise<ImageSource> {
+  const base64 = await $.fs.read(file, { as: 'bytes' }).then(read => read.base64, () => undefined)
+  return base64 !== undefined && (base64.length * 3) / 4 <= 2 * 1024 * 1024
+    ? { png: base64 }
+    : { file, format: 'png' }
 }
 
 /**
@@ -411,10 +423,7 @@ export const register: Register = (on, options) => {
             key={clip === undefined ? undefined : `view:${key}`}
             // It shows the frame it stopped at, so a redraw does not rewind
             // it; before its first play, its first frame.
-            source={{
-              file: frames === undefined ? file : frameFile(frames, stoppedAt.get(block) ?? 0),
-              format: 'png',
-            }}
+            source={await pngOf($, frames === undefined ? file : frameFile(frames, stoppedAt.get(block) ?? 0))}
             columns={columns}
             rows={rows}
             alt={alt}
@@ -525,7 +534,7 @@ export const register: Register = (on, options) => {
     return (
       <Box>
         <Image
-          source={{ file: diagram.file, format: 'png' }}
+          source={await pngOf($, diagram.file)}
           columns={Math.max(1, columns)}
           rows={Math.max(1, isTooTall ? tall : rows)}
           alt={classify(block, drawn)?.source ?? block}
