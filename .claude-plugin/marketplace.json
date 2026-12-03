@@ -1,0 +1,14 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "neoncoat",
+  "description": "Mods for Claude Code's terminal: replies drawn with pictures and color, background shells, test runs and a turn's edits",
+  "owner": { "name": "Nate" },
+  "plugins": [
+    { "name": "reply-media", "source": "./mods/reply-media" },
+    { "name": "reply-markdown", "source": "./mods/reply-markdown" },
+    { "name": "skill-router", "source": "./mods/skill-router" },
+    { "name": "shell-tail", "source": "./mods/shell-tail" },
+    { "name": "test-summary", "source": "./mods/test-summary" },
+    { "name": "turn-changes", "source": "./mods/turn-changes" }
+  ]
+}

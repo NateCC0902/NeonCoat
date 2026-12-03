@@ -57,7 +57,7 @@ brew install librsvg ffmpeg
 
 ```bash
 git clone https://github.com/NateCC0902/NeonCoat.git
-cd NeonCoat/mods/reply-media/render && npm install
+cd NeonCoat/mods/reply-media && npm install
 ```
 
 Then point `~/.claude/settings.json` at the clone. `CLAUDE_CODE_PLUGIN_DIRS` is colon-separated with one entry per mod (a parent folder is not scanned), so leave out the mods you do not want:
@@ -77,6 +77,25 @@ Then point `~/.claude/settings.json` at the clone. `CLAUDE_CODE_PLUGIN_DIRS` is 
 ```
 
 The mods load in sessions started after that. These files are loaded live from the clone: a saved mod file hot-reloads in running sessions, so a broken edit breaks the terminal UI of all of them.
+
+### Under an organization's managed settings
+
+Where an organization manages Claude Code (a Team or Enterprise login, or a managed settings file), a built-in guard runs ahead of the mods you install yourself and skips some of their hooks: the notes `reply-media` and `reply-markdown` add to the system prompt, and some rows `shell-tail` reads. With the guard's `allowManagedModsOnly` option, none of their hooks run. A mod runs in full only as the organization's own, which an administrator sets up in managed settings, from this repo's marketplace (Claude Code 2.1.324 or later):
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "neoncoat": { "source": { "source": "github", "repo": "NateCC0902/NeonCoat" } }
+  },
+  "enabledPlugins": {
+    "reply-markdown@neoncoat": true,
+    "test-summary@neoncoat": true
+  },
+  "appendPlugins": ["reply-markdown@neoncoat", "test-summary@neoncoat"]
+}
+```
+
+Name each mod in both `enabledPlugins` and `appendPlugins`: `enabledPlugins` alone installs it as a user's mod. A mod enabled there is on for everyone the settings reach; each person can still turn one off with its `enabled` option in `/config`. If the organization keeps a `strictKnownMarketplaces` allowlist, `{ "source": "github", "repo": "NateCC0902/NeonCoat" }` goes in it too. Claude Code installs `reply-media`'s npm packages when it installs the mod; `librsvg` and `ffmpeg` are still each machine's to install. Load one copy of each mod: on that machine, leave the ones the organization enables out of `CLAUDE_CODE_PLUGIN_DIRS`.
 
 ## Tell Claude what to write
 
@@ -114,7 +133,7 @@ Run these after a change, from the repo's root:
 ```bash
 claude plugin validate mods/<name> && claude plugin test mods/<name>
 npx -p typescript tsc -p mods/<name>
-(cd mods/reply-media/render && npm test)
+(cd mods/reply-media && npm test)
 echo '{}' | node statusline.mjs && node --test statusline.test.mjs
 e2e/<name>.sh   # shell-tail, turn-changes, test-summary, reply-markdown: a real session in tmux, a few haiku turns
 ```
