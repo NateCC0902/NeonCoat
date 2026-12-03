@@ -5,6 +5,8 @@ import type { On, RenderSurface } from 'claude-code'
 const SOURCE = 'flowchart LR\n  A --> B'
 const TEXT = `Before\n\n\`\`\`mermaid\n${SOURCE}\n\`\`\`\n\nAfter`
 const DIAGRAM = { file: '/tmp/a.png', width: 800, height: 400 }
+// A whole 1×1 PNG, base64: the engine refuses bytes that are not one.
+const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII='
 const RAN = {
   exitCode: 0,
   stdout: '',
@@ -74,6 +76,16 @@ test('a mermaid fence of a reply is drawn as an Image once rendered', async ($, 
   })
   // The engine draws the bullet, with the text the reply opens with.
   expect(await ui.find({ type: 'Text', text: '⏺ ' })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('a picture is sent as PNG bytes, which a terminal across ssh or inside tmux draws', async ($, on) => {
+  on('process.run', () => ({ value: { ...RAN, stdout: JSON.stringify(DIAGRAM) } }))
+  on('fs.read', (_, e) => (e.path === '/tmp/a.png' ? { value: { base64: PNG } } : { deny: 'ENOENT' }))
+  engine(on)
+  const ui = await reply($, 'row-bytes')
+
+  expect((await ui.find({ type: 'Image' }))?.props.source).toEqual({ png: PNG })
   await ui.unmount()
 })
 
