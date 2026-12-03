@@ -10,8 +10,8 @@ trap 'pkill -f "e2e-(tick|person) " 2>/dev/null' EXIT
 row() { screen | grep -E "^● $1" | head -n 1; }
 lines() { row "$1" | grep -Eo '[0-9]+ lines?' | grep -Eo '[0-9]+'; }
 seconds() { row "$1" | grep -Eo '[0-9]+:[0-9]{2}' | head -n 1 | awk -F: '{ print $1 * 60 + $2 }'; }
-# The footer's count, at its line's end: `Ran 1 shell command` in the transcript is not it.
-shells() { screen | grep -Eo '· [0-9]+ shells?$' | tail -n 1 | grep -Eo '[0-9]+'; }
+# The footer's count, at its line's end or before `· ↓ to manage`: `Ran 1 shell command` in the transcript is not it.
+shells() { screen | grep -Eo '· [0-9]+ shells?( ·|$)' | tail -n 1 | grep -Eo '[0-9]+'; }
 # Waits until a shell's row has left the band and the footer counts the shells left (none: empty); false after 15 s.
 gone() {
   for _ in $(seq 1 15); do
